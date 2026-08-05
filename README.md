@@ -40,7 +40,40 @@ adds this repository to HACS directly), or manually:
   with nothing pre-checked by default, an overall result, and a remark.
   Generates a PDF report under `/local/smoke_detector_reports/` and a
   persistent notification linking to it.
+- One combined **binary sensor** (`binary_sensor.inspection_due`, on the
+  "Smoke Detector Maintenance" hub device) turns on as soon as *any*
+  detector is due or overdue, with `due_count`/`overdue_count`/
+  `detector_count` attributes — for reminder automations (example below).
+- One combined **calendar** (also on the hub device) lists every detector's
+  next inspection and replacement due-date as events — shows up directly in
+  Home Assistant's own calendar, no external calendar needed.
 - German (default) and English, via Home Assistant's own translation system.
+
+### Example automation: reminder when a detector is due
+
+```yaml
+automation:
+  - alias: Smoke detector inspection due
+    trigger:
+      - trigger: state
+        entity_id: binary_sensor.inspection_due
+        to: "on"
+      - trigger: time
+        at: "09:00:00"
+    condition:
+      - condition: state
+        entity_id: binary_sensor.inspection_due
+        state: "on"
+    action:
+      - action: notify.persistent_notification
+        data:
+          title: "Smoke detector inspection"
+          message: >
+            {{ state_attr('binary_sensor.inspection_due', 'due_count') }} due,
+            {{ state_attr('binary_sensor.inspection_due', 'overdue_count') }}
+            overdue. Check the calendar or the detector devices for details.
+    mode: single
+```
 
 ## Inspection report — documented items (DIN 14676)
 

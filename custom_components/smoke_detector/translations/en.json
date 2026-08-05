@@ -104,6 +104,16 @@
       "battery_type": {
         "name": "Battery"
       }
+    },
+    "binary_sensor": {
+      "inspection_due": {
+        "name": "Inspection due"
+      }
+    },
+    "calendar": {
+      "detector_schedule": {
+        "name": "Schedule"
+      }
     }
   },
   "services": {

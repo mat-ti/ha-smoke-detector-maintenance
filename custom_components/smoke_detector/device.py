@@ -13,11 +13,12 @@ Assistant instance before settling on it.
 """
 from __future__ import annotations
 
+from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import area_registry as ar
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
-from homeassistant.helpers.device_registry import DeviceInfo
+from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
 
 from .const import CONF_LINKED_ENTITY_ID, CONF_MODEL, CONF_SERIAL_NUMBER, DEFAULT_DETECTOR_NAME, DOMAIN
 
@@ -45,6 +46,17 @@ def device_info_for(hass: HomeAssistant, subentry_id: str, detector: dict) -> De
             info["via_device_id"] = entity_entry.device_id
 
     return info
+
+
+def hub_device_info(entry: ConfigEntry) -> DeviceInfo:
+    """Non-physical device grouping the entry-wide entities (the aggregate
+    'inspection due' sensor and the combined calendar) that don't belong to
+    any single detector."""
+    return DeviceInfo(
+        identifiers={(DOMAIN, entry.entry_id)},
+        name="Smoke Detector Maintenance",
+        entry_type=DeviceEntryType.SERVICE,
+    )
 
 
 def resolve_location(hass: HomeAssistant, device_id: str, fallback: str) -> str:

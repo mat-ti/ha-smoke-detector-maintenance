@@ -182,3 +182,50 @@ async def test_linked_detector_does_not_merge_into_existing_device(
     entity_ids = {e.entity_id for e in entities_on_own_device}
     assert any("next_inspection" in e for e in entity_ids)
     assert zha_entity.entity_id not in entity_ids  # stays on its own zha device
+
+
+async def test_aggregate_due_sensor_and_calendar(hass: HomeAssistant, enable_custom_integrations):
+    """The hub-level binary_sensor turns on once a detector is overdue, and
+    the combined calendar lists an event for it using the resolved location."""
+    result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "user"})
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {"commissioned_date": "2020-01-01"}  # long overdue
+    )
+    await hass.async_block_till_done()
+
+    entry = hass.config_entries.async_entries(DOMAIN)[0]
+    subentry_id = next(iter(entry.subentries))
+    dev_reg = dr.async_get(hass)
+    device = dev_reg.async_get_device(identifiers={(DOMAIN, subentry_id)})
+    area_reg = ar.async_get(hass)
+    kitchen = area_reg.async_get_or_create("Küche")
+    dev_reg.async_update_device(device.id, area_id=kitchen.id)
+    await hass.async_block_till_done()
+
+    hub_device = dev_reg.async_get_device(identifiers={(DOMAIN, entry.entry_id)})
+    assert hub_device is not None
+    assert hub_device.name == "Smoke Detector Maintenance"
+
+    ent_reg = er.async_get(hass)
+    hub_entities = {e.entity_id for e in er.async_entries_for_device(ent_reg, hub_device.id)}
+    due_sensor = next(e for e in hub_entities if e.startswith("binary_sensor."))
+    calendar_entity = next(e for e in hub_entities if e.startswith("calendar."))
+
+    due_state = hass.states.get(due_sensor)
+    assert due_state.state == "on"
+    assert due_state.attributes["detector_count"] == 1
+    assert due_state.attributes["overdue_count"] == 1
+
+    response = await hass.services.async_call(
+        "calendar", "get_events",
+        {
+            "entity_id": calendar_entity,
+            "start_date_time": "2000-01-01T00:00:00",
+            "end_date_time": "2100-01-01T00:00:00",
+        },
+        blocking=True,
+        return_response=True,
+    )
+    events = response[calendar_entity]["events"]
+    assert len(events) == 2  # inspection due + replacement due
+    assert any("Küche" in e["summary"] for e in events)

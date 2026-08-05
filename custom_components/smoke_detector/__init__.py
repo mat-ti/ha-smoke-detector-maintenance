@@ -35,7 +35,14 @@ from .store import InspectionHistoryStore
 
 _LOGGER = logging.getLogger(__name__)
 
-PLATFORMS = [Platform.SENSOR, Platform.NUMBER, Platform.DATE, Platform.SELECT]
+PLATFORMS = [
+    Platform.SENSOR,
+    Platform.BINARY_SENSOR,
+    Platform.CALENDAR,
+    Platform.NUMBER,
+    Platform.DATE,
+    Platform.SELECT,
+]
 
 type SmokeDetectorConfigEntry = ConfigEntry["SmokeDetectorData"]
 
