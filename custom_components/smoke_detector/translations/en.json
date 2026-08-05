@@ -24,7 +24,7 @@
       "initiate_flow": {
         "user": "Add detector"
       },
-      "entry_type": "detector",
+      "entry_type": "Smoke detector",
       "step": {
         "user": {
           "title": "Add smoke detector",

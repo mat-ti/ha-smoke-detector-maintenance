@@ -85,6 +85,44 @@ async def test_setup_add_detector_entities_and_config_edit(
     assert hass.states.get(replacement_due_entity.entity_id).state == "2025-01-01"
 
 
+async def test_second_detector_via_add_device_gets_entities(
+    hass: HomeAssistant, enable_custom_integrations
+):
+    """Adding a second detector via '+ Add device' (a ConfigSubentryFlow, not
+    the initial setup flow) must get its own device and entities too.
+
+    Regression test: adding/removing a subentry alone doesn't make Home
+    Assistant re-run the platforms' async_setup_entry -- only (re)loading the
+    entry does. Without an explicit reload on subentry-set changes, a second
+    detector silently ended up with no device and no entities at all.
+    """
+    result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "user"})
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {"model": "First", "commissioned_date": "2020-01-01"}
+    )
+    await hass.async_block_till_done()
+    entry = hass.config_entries.async_entries(DOMAIN)[0]
+
+    result2 = await hass.config_entries.subentries.async_init(
+        (entry.entry_id, "detector"), context={"source": "user"}
+    )
+    result2 = await hass.config_entries.subentries.async_configure(
+        result2["flow_id"], {"model": "Second", "commissioned_date": "2021-01-01"}
+    )
+    assert result2["type"] == "create_entry"
+    await hass.async_block_till_done()
+
+    entry = hass.config_entries.async_entries(DOMAIN)[0]
+    assert len(entry.subentries) == 2
+
+    dev_reg = dr.async_get(hass)
+    ent_reg = er.async_get(hass)
+    for subentry_id in entry.subentries:
+        device = dev_reg.async_get_device(identifiers={(DOMAIN, subentry_id)})
+        assert device is not None
+        assert len(er.async_entries_for_device(ent_reg, device.id)) == 11
+
+
 async def test_record_inspection_service(hass: HomeAssistant, enable_custom_integrations):
     """The record_inspection service updates the detector's sensors
     immediately (not just after the coordinator's debounce cooldown) and

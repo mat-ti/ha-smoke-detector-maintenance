@@ -53,6 +53,7 @@ class SmokeDetectorData:
 
     history: InspectionHistoryStore
     coordinator: SmokeDetectorCoordinator
+    known_subentry_ids: set[str]
 
 
 RECORD_INSPECTION_SCHEMA = vol.Schema(
@@ -75,7 +76,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: SmokeDetectorConfigEntry
     coordinator = SmokeDetectorCoordinator(hass, entry, history)
     await coordinator.async_config_entry_first_refresh()
 
-    entry.runtime_data = SmokeDetectorData(history=history, coordinator=coordinator)
+    entry.runtime_data = SmokeDetectorData(
+        history=history, coordinator=coordinator, known_subentry_ids=set(entry.subentries)
+    )
 
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     entry.async_on_unload(entry.add_update_listener(_async_entry_updated))
@@ -97,13 +100,27 @@ async def async_unload_entry(hass: HomeAssistant, entry: SmokeDetectorConfigEntr
 
 
 async def _async_entry_updated(hass: HomeAssistant, entry: SmokeDetectorConfigEntry) -> None:
-    """Drop history for removed detectors and recompute status (e.g. after a
-    Konfiguration entity edit changed a subentry's data)."""
+    """Fires on *any* subentry change: a Konfiguration entity edit, or a
+    detector added/removed via '+ Add device'.
+
+    Adding/removing a subentry alone does not make Home Assistant re-run the
+    platforms' async_setup_entry -- that's the only place a new detector's
+    device/entities get created, or a removed one's get cleaned up. So when
+    the set of subentry ids differs from what we last saw, reload the whole
+    entry (cheap, and idempotent for entities that already exist). A plain
+    data edit on an existing detector doesn't change that set, and just gets
+    a coordinator refresh instead -- reloading on every field edit would
+    make the edited entities flicker unavailable for no reason.
+    """
     data = entry.runtime_data
-    known_ids = set(entry.subentries)
-    for subentry_id in data.history.known_detector_ids():
-        if subentry_id not in known_ids:
+    current_ids = set(entry.subentries)
+
+    if current_ids != data.known_subentry_ids:
+        for subentry_id in data.known_subentry_ids - current_ids:
             await data.history.async_remove_detector(subentry_id)
+        await hass.config_entries.async_reload(entry.entry_id)
+        return
+
     await data.coordinator.async_request_refresh()
 
 

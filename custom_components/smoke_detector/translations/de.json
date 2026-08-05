@@ -24,7 +24,7 @@
       "initiate_flow": {
         "user": "Melder hinzufügen"
       },
-      "entry_type": "Melder",
+      "entry_type": "Rauchmelder",
       "step": {
         "user": {
           "title": "Rauchmelder hinzufügen",
