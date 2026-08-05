@@ -9,6 +9,7 @@ from datetime import date
 
 import pytest
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import area_registry as ar
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from pytest_homeassistant_custom_component.common import MockConfigEntry
@@ -30,7 +31,6 @@ async def test_setup_add_detector_entities_and_config_edit(
     result = await hass.config_entries.flow.async_configure(
         result["flow_id"],
         {
-            "location": "Flur",
             "model": "Ei650",
             "serial_number": "SN123",
             "commissioned_date": "2020-01-01",
@@ -44,12 +44,14 @@ async def test_setup_add_detector_entities_and_config_edit(
     entry = hass.config_entries.async_entries(DOMAIN)[0]
     assert len(entry.subentries) == 1
     subentry_id = next(iter(entry.subentries))
-    assert entry.subentries[subentry_id].data["location"] == "Flur"
+    # No location/room is asked for -- Home Assistant's own Area (assigned
+    # via the device's own settings) covers that instead.
+    assert "location" not in entry.subentries[subentry_id].data
 
     dev_reg = dr.async_get(hass)
     device = dev_reg.async_get_device(identifiers={(DOMAIN, subentry_id)})
     assert device is not None
-    assert device.name == "Flur"
+    assert device.name == "Ei650"  # falls back to the model since no location field exists
     assert device.model == "Ei650"
     assert device.serial_number == "SN123"
 
@@ -89,7 +91,7 @@ async def test_record_inspection_service(hass: HomeAssistant, enable_custom_inte
     writes a PDF report."""
     result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "user"})
     result = await hass.config_entries.flow.async_configure(
-        result["flow_id"], {"location": "Bad", "commissioned_date": "2020-01-01"}
+        result["flow_id"], {"commissioned_date": "2020-01-01"}
     )
     await hass.async_block_till_done()
 
@@ -97,6 +99,12 @@ async def test_record_inspection_service(hass: HomeAssistant, enable_custom_inte
     subentry_id = next(iter(entry.subentries))
     dev_reg = dr.async_get(hass)
     device = dev_reg.async_get_device(identifiers={(DOMAIN, subentry_id)})
+
+    # Assign an Area the way a user would right after adding the device --
+    # the PDF/notification should pick this up instead of any stored field.
+    area_reg = ar.async_get(hass)
+    bathroom = area_reg.async_get_or_create("Bad")
+    dev_reg.async_update_device(device.id, area_id=bathroom.id)
 
     await hass.services.async_call(
         DOMAIN, "record_inspection",
@@ -125,6 +133,8 @@ async def test_record_inspection_service(hass: HomeAssistant, enable_custom_inte
     assert len(history) == 1
     assert history[0]["inspector"] == "Max"
     assert history[0]["pdf_path"].startswith("/local/smoke_detector_reports/")
+    # Filename is derived from the Area name ("Bad"), not a stored field.
+    assert "bad" in history[0]["pdf_path"].lower()
 
 
 async def test_linked_detector_does_not_merge_into_existing_device(
@@ -155,7 +165,6 @@ async def test_linked_detector_does_not_merge_into_existing_device(
     result = await hass.config_entries.flow.async_configure(
         result["flow_id"],
         {
-            "location": "Küche",
             "commissioned_date": "2022-01-01",
             "linked_entity_id": zha_entity.entity_id,
         },

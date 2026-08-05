@@ -9,7 +9,6 @@
         "description": "Daten des Rauchmelders eingeben. Weitere Melder können später über die Seite dieser Integration hinzugefügt werden.",
         "data": {
           "linked_entity_id": "Verknüpfte Home-Assistant-Entität (optional)",
-          "location": "Standort / Raum",
           "model": "Hersteller / Modell",
           "serial_number": "Seriennummer",
           "purchase_date": "Kaufdatum",
@@ -31,7 +30,6 @@
           "title": "Rauchmelder hinzufügen",
           "data": {
             "linked_entity_id": "Verknüpfte Home-Assistant-Entität (optional)",
-            "location": "Standort / Raum",
             "model": "Hersteller / Modell",
             "serial_number": "Seriennummer",
             "purchase_date": "Kaufdatum",
@@ -44,7 +42,6 @@
           "title": "Rauchmelder bearbeiten",
           "data": {
             "linked_entity_id": "Verknüpfte Home-Assistant-Entität (optional)",
-            "location": "Standort / Raum",
             "model": "Hersteller / Modell",
             "serial_number": "Seriennummer",
             "purchase_date": "Kaufdatum",
@@ -58,8 +55,12 @@
   },
   "entity": {
     "sensor": {
-      "next_inspection": { "name": "Nächste Prüfung" },
-      "days_until_inspection": { "name": "Tage bis zur Prüfung" },
+      "next_inspection": {
+        "name": "Nächste Prüfung"
+      },
+      "days_until_inspection": {
+        "name": "Tage bis zur Prüfung"
+      },
       "inspection_status": {
         "name": "Prüfstatus",
         "state": {
@@ -68,8 +69,12 @@
           "overdue": "Überfällig"
         }
       },
-      "replacement_due": { "name": "Austausch fällig" },
-      "days_until_replacement": { "name": "Tage bis Austausch" },
+      "replacement_due": {
+        "name": "Austausch fällig"
+      },
+      "days_until_replacement": {
+        "name": "Tage bis Austausch"
+      },
       "replacement_status": {
         "name": "Austauschstatus",
         "state": {
@@ -78,17 +83,27 @@
           "overdue": "Überfällig"
         }
       },
-      "last_inspection": { "name": "Letzte Prüfung" }
+      "last_inspection": {
+        "name": "Letzte Prüfung"
+      }
     },
     "date": {
-      "commissioned_date": { "name": "Inbetriebnahme" },
-      "purchase_date": { "name": "Kaufdatum" }
+      "commissioned_date": {
+        "name": "Inbetriebnahme"
+      },
+      "purchase_date": {
+        "name": "Kaufdatum"
+      }
     },
     "number": {
-      "lifespan_years": { "name": "Lebensdauer (Jahre)" }
+      "lifespan_years": {
+        "name": "Lebensdauer (Jahre)"
+      }
     },
     "select": {
-      "battery_type": { "name": "Batterie" }
+      "battery_type": {
+        "name": "Batterie"
+      }
     }
   },
   "services": {

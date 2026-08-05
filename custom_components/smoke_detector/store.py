@@ -1,6 +1,6 @@
 """Inspection history persistence.
 
-Detector metadata (location, model, commissioned_date, ...) lives directly
+Detector metadata (model, commissioned_date, ...) lives directly
 in the config entry's subentries -- HA already persists that for free, so
 it isn't duplicated here. This Store only holds the one thing that has no
 natural home in a subentry: the growing, append-only inspection history per

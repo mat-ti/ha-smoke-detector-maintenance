@@ -9,7 +9,6 @@
         "description": "Enter the smoke detector's data. You can add more detectors later from this integration's page.",
         "data": {
           "linked_entity_id": "Linked Home Assistant entity (optional)",
-          "location": "Location / room",
           "model": "Manufacturer / model",
           "serial_number": "Serial number",
           "purchase_date": "Purchase date",
@@ -31,7 +30,6 @@
           "title": "Add smoke detector",
           "data": {
             "linked_entity_id": "Linked Home Assistant entity (optional)",
-            "location": "Location / room",
             "model": "Manufacturer / model",
             "serial_number": "Serial number",
             "purchase_date": "Purchase date",
@@ -44,7 +42,6 @@
           "title": "Edit smoke detector",
           "data": {
             "linked_entity_id": "Linked Home Assistant entity (optional)",
-            "location": "Location / room",
             "model": "Manufacturer / model",
             "serial_number": "Serial number",
             "purchase_date": "Purchase date",
@@ -58,8 +55,12 @@
   },
   "entity": {
     "sensor": {
-      "next_inspection": { "name": "Next inspection" },
-      "days_until_inspection": { "name": "Days until inspection" },
+      "next_inspection": {
+        "name": "Next inspection"
+      },
+      "days_until_inspection": {
+        "name": "Days until inspection"
+      },
       "inspection_status": {
         "name": "Inspection status",
         "state": {
@@ -68,8 +69,12 @@
           "overdue": "Overdue"
         }
       },
-      "replacement_due": { "name": "Replacement due" },
-      "days_until_replacement": { "name": "Days until replacement" },
+      "replacement_due": {
+        "name": "Replacement due"
+      },
+      "days_until_replacement": {
+        "name": "Days until replacement"
+      },
       "replacement_status": {
         "name": "Replacement status",
         "state": {
@@ -78,17 +83,27 @@
           "overdue": "Overdue"
         }
       },
-      "last_inspection": { "name": "Last inspection" }
+      "last_inspection": {
+        "name": "Last inspection"
+      }
     },
     "date": {
-      "commissioned_date": { "name": "Commissioned" },
-      "purchase_date": { "name": "Purchase date" }
+      "commissioned_date": {
+        "name": "Commissioned"
+      },
+      "purchase_date": {
+        "name": "Purchase date"
+      }
     },
     "number": {
-      "lifespan_years": { "name": "Lifespan (years)" }
+      "lifespan_years": {
+        "name": "Lifespan (years)"
+      }
     },
     "select": {
-      "battery_type": { "name": "Battery" }
+      "battery_type": {
+        "name": "Battery"
+      }
     }
   },
   "services": {

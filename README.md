@@ -15,9 +15,11 @@ adds this repository to HACS directly), or manually:
 2. Add this repository's URL, category **Integration**.
 3. Install "Smoke Detector Maintenance", restart Home Assistant.
 4. **Settings → Devices & Services → + Add Integration → "Smoke Detector
-   Maintenance"** — enter the first detector's data (location, model, serial
-   number, purchase date, commissioning date, battery type, lifespan). Add
-   more detectors later via **"+ Add device"** on the integration's page.
+   Maintenance"** — enter the first detector's data (model, serial number,
+   purchase date, commissioning date, battery type, lifespan). Add more
+   detectors later via **"+ Add device"** on the integration's page. Assign
+   the device to a room the way you would any other device (its own
+   settings, pencil icon) — no separate location field to fill in here.
 
 ## Features
 
@@ -66,8 +68,8 @@ inspection items here follow the publicly described minimum inspection.
 
 ## Data storage
 
-Detector data (location, model, dates, ...) lives in Home Assistant's own
-config entry storage (shown/edited as the device's Configuration entities).
+Detector data (model, dates, ...) lives in Home Assistant's own config
+entry storage (shown/edited as the device's Configuration entities).
 Inspection history is kept in a small local `Store` file under
 `.storage/`. Both are included in Home Assistant's own backups — no external
 database.

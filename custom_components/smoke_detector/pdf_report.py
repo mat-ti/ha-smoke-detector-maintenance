@@ -41,16 +41,18 @@ def _d(v) -> str:
         return str(v)
 
 
-def build_pdf(detector: dict, inspection: dict, status) -> bytes:
-    """detector: dict with location/model/serial_number/commissioned_date/
-    purchase_date/battery_type. inspection: dict with date/inspector/the 5
-    checklist booleans/result/remark. status: logic.Status for this detector."""
+def build_pdf(detector: dict, inspection: dict, status, location: str) -> bytes:
+    """detector: dict with model/serial_number/commissioned_date/purchase_date/
+    battery_type. inspection: dict with date/inspector/the 5 checklist
+    booleans/result/remark. status: logic.Status for this detector. location:
+    resolved display label (the device's current HA Area, or its name) --
+    not part of `detector` since it isn't stored config, see device.py."""
     buf = io.BytesIO()
     doc = SimpleDocTemplate(
         buf, pagesize=A4,
         topMargin=20 * mm, bottomMargin=18 * mm,
         leftMargin=20 * mm, rightMargin=20 * mm,
-        title=f"Prüfbericht Rauchmelder {detector['location']}",
+        title=f"Prüfbericht Rauchmelder {location}",
     )
     styles = getSampleStyleSheet()
     h = ParagraphStyle("H", parent=styles["Heading1"], fontSize=15, spaceAfter=2)
@@ -64,7 +66,7 @@ def build_pdf(detector: dict, inspection: dict, status) -> bytes:
     elems.append(Spacer(1, 8 * mm))
 
     head = [
-        ["Standort", detector["location"], "Prüfdatum", _d(inspection["date"])],
+        ["Standort", location, "Prüfdatum", _d(inspection["date"])],
         ["Hersteller/Modell", detector.get("model") or "—", "Prüfer", inspection["inspector"]],
         ["Seriennummer", detector.get("serial_number") or "—", "Nächste Prüfung", _d(status.next_inspection.isoformat())],
         ["Inbetriebnahme", _d(detector["commissioned_date"]), "Austausch bis", _d(status.replacement_due.isoformat())],

@@ -3,7 +3,6 @@
 DOMAIN = "smoke_detector"
 STORAGE_VERSION = 1
 
-CONF_LOCATION = "location"
 CONF_MODEL = "model"
 CONF_SERIAL_NUMBER = "serial_number"
 CONF_PURCHASE_DATE = "purchase_date"
@@ -12,6 +11,7 @@ CONF_BATTERY_TYPE = "battery_type"
 CONF_LIFESPAN_YEARS = "lifespan_years"
 CONF_LINKED_ENTITY_ID = "linked_entity_id"
 
+DEFAULT_DETECTOR_NAME = "Smoke Detector"
 DEFAULT_LIFESPAN_YEARS = 10
 DEFAULT_BATTERY_TYPE = "sealed (10-year)"
 BATTERY_TYPE_PRESETS = [

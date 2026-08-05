@@ -28,6 +28,7 @@ from .const import (
     SERVICE_RECORD_INSPECTION,
 )
 from .coordinator import SmokeDetectorCoordinator
+from .device import default_name, resolve_location
 from .logic import calculate_status
 from .pdf_report import build_pdf
 from .store import InspectionHistoryStore
@@ -119,9 +120,15 @@ def _resolve_subentry(hass: HomeAssistant, device_id: str):
 
 def _make_record_inspection_handler(hass: HomeAssistant):
     async def _handle(call: ServiceCall) -> None:
-        entry, subentry_id, subentry = _resolve_subentry(hass, call.data[ATTR_DEVICE_ID])
+        device_id = call.data[ATTR_DEVICE_ID]
+        entry, subentry_id, subentry = _resolve_subentry(hass, device_id)
         detector = dict(subentry.data)
         data: SmokeDetectorData = entry.runtime_data
+
+        # Not stored in the detector's own data -- read from wherever the
+        # device is currently assigned in HA (its Area, or its device name
+        # as a fallback), since that's what the user actually sees there.
+        location = resolve_location(hass, device_id, fallback=default_name(detector))
 
         inspection_date = call.data.get("date") or dt_util.now().date()
         inspection = {
@@ -135,12 +142,12 @@ def _make_record_inspection_handler(hass: HomeAssistant):
         status = calculate_status(detector, inspection)
 
         pdf_dir = hass.config.path("www", PDF_SUBDIR)
-        filename = f"{slugify(detector['location'])}_{inspection['date']}.pdf"
+        filename = f"{slugify(location)}_{inspection['date']}.pdf"
         pdf_path = os.path.join(pdf_dir, filename)
 
         def _write_pdf() -> None:
             os.makedirs(pdf_dir, exist_ok=True)
-            pdf_bytes = build_pdf(detector, inspection, status)
+            pdf_bytes = build_pdf(detector, inspection, status, location)
             with open(pdf_path, "wb") as f:
                 f.write(pdf_bytes)
 
@@ -155,7 +162,7 @@ def _make_record_inspection_handler(hass: HomeAssistant):
 
         async_notify(
             hass,
-            f"Prüfbericht für {detector['location']} gespeichert: "
+            f"Prüfbericht für {location} gespeichert: "
             f"[{filename}]({inspection['pdf_path']})",
             title="Rauchmelder-Prüfung erfasst",
             notification_id=f"{DOMAIN}_{subentry_id}_{inspection['date']}",

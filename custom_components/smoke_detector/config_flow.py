@@ -1,5 +1,10 @@
 """Config flow: one hub entry ("Smoke Detector"), each physical/tracked
 detector added as a subentry ("+ Add device" on the integration page).
+
+No location/room field is asked for here -- once the device exists, Home
+Assistant's own "device successfully added" flow (and the device's own
+settings, pencil icon) already lets the user assign it to an Area. Asking
+for it again here would just duplicate that.
 """
 from __future__ import annotations
 
@@ -35,7 +40,6 @@ from .const import (
     CONF_COMMISSIONED_DATE,
     CONF_LIFESPAN_YEARS,
     CONF_LINKED_ENTITY_ID,
-    CONF_LOCATION,
     CONF_MODEL,
     CONF_PURCHASE_DATE,
     CONF_SERIAL_NUMBER,
@@ -43,6 +47,7 @@ from .const import (
     DEFAULT_LIFESPAN_YEARS,
     DOMAIN,
 )
+from .device import default_name
 
 
 def _detector_schema(defaults: dict[str, Any] | None = None) -> vol.Schema:
@@ -55,9 +60,6 @@ def _detector_schema(defaults: dict[str, Any] | None = None) -> vol.Schema:
                 None,
                 EntitySelector(EntitySelectorConfig(domain=["binary_sensor", "sensor"])),
             ),
-            vol.Required(
-                CONF_LOCATION, default=defaults.get(CONF_LOCATION)
-            ): TextSelector(),
             vol.Optional(
                 CONF_MODEL, default=defaults.get(CONF_MODEL, "")
             ): TextSelector(),
@@ -91,6 +93,18 @@ def _detector_schema(defaults: dict[str, Any] | None = None) -> vol.Schema:
     )
 
 
+def _detector_data(user_input: dict[str, Any]) -> dict[str, Any]:
+    return {
+        CONF_MODEL: user_input.get(CONF_MODEL, "").strip(),
+        CONF_SERIAL_NUMBER: user_input.get(CONF_SERIAL_NUMBER, "").strip(),
+        CONF_PURCHASE_DATE: user_input.get(CONF_PURCHASE_DATE),
+        CONF_COMMISSIONED_DATE: user_input[CONF_COMMISSIONED_DATE],
+        CONF_BATTERY_TYPE: user_input.get(CONF_BATTERY_TYPE, DEFAULT_BATTERY_TYPE),
+        CONF_LIFESPAN_YEARS: int(user_input.get(CONF_LIFESPAN_YEARS, DEFAULT_LIFESPAN_YEARS)),
+        CONF_LINKED_ENTITY_ID: user_input.get(CONF_LINKED_ENTITY_ID),
+    }
+
+
 class SmokeDetectorConfigFlow(ConfigFlow, domain=DOMAIN):
     """Set up the hub, collecting the first detector's data in the same step."""
 
@@ -102,36 +116,22 @@ class SmokeDetectorConfigFlow(ConfigFlow, domain=DOMAIN):
         if self._async_current_entries():
             return self.async_abort(reason="single_instance_allowed")
 
-        errors: dict[str, str] = {}
         if user_input is not None:
-            subentry_data = {
-                CONF_LOCATION: user_input[CONF_LOCATION].strip(),
-                CONF_MODEL: user_input.get(CONF_MODEL, "").strip(),
-                CONF_SERIAL_NUMBER: user_input.get(CONF_SERIAL_NUMBER, "").strip(),
-                CONF_PURCHASE_DATE: user_input.get(CONF_PURCHASE_DATE),
-                CONF_COMMISSIONED_DATE: user_input[CONF_COMMISSIONED_DATE],
-                CONF_BATTERY_TYPE: user_input.get(CONF_BATTERY_TYPE, DEFAULT_BATTERY_TYPE),
-                CONF_LIFESPAN_YEARS: int(
-                    user_input.get(CONF_LIFESPAN_YEARS, DEFAULT_LIFESPAN_YEARS)
-                ),
-                CONF_LINKED_ENTITY_ID: user_input.get(CONF_LINKED_ENTITY_ID),
-            }
+            data = _detector_data(user_input)
             return self.async_create_entry(
                 title="Smoke Detector",
                 data={},
                 subentries=[
                     {
                         "subentry_type": "detector",
-                        "title": subentry_data[CONF_LOCATION],
+                        "title": default_name(data),
                         "unique_id": None,
-                        "data": subentry_data,
+                        "data": data,
                     }
                 ],
             )
 
-        return self.async_show_form(
-            step_id="user", data_schema=_detector_schema(), errors=errors
-        )
+        return self.async_show_form(step_id="user", data_schema=_detector_schema())
 
     @classmethod
     @callback
@@ -147,50 +147,22 @@ class DetectorSubentryFlowHandler(ConfigSubentryFlow):
     async def async_step_user(
         self, user_input: dict[str, Any] | None = None
     ) -> SubentryFlowResult:
-        errors: dict[str, str] = {}
         if user_input is not None:
-            data = {
-                CONF_LOCATION: user_input[CONF_LOCATION].strip(),
-                CONF_MODEL: user_input.get(CONF_MODEL, "").strip(),
-                CONF_SERIAL_NUMBER: user_input.get(CONF_SERIAL_NUMBER, "").strip(),
-                CONF_PURCHASE_DATE: user_input.get(CONF_PURCHASE_DATE),
-                CONF_COMMISSIONED_DATE: user_input[CONF_COMMISSIONED_DATE],
-                CONF_BATTERY_TYPE: user_input.get(CONF_BATTERY_TYPE, DEFAULT_BATTERY_TYPE),
-                CONF_LIFESPAN_YEARS: int(
-                    user_input.get(CONF_LIFESPAN_YEARS, DEFAULT_LIFESPAN_YEARS)
-                ),
-                CONF_LINKED_ENTITY_ID: user_input.get(CONF_LINKED_ENTITY_ID),
-            }
-            return self.async_create_entry(title=data[CONF_LOCATION], data=data)
+            data = _detector_data(user_input)
+            return self.async_create_entry(title=default_name(data), data=data)
 
-        return self.async_show_form(
-            step_id="user", data_schema=_detector_schema(), errors=errors
-        )
+        return self.async_show_form(step_id="user", data_schema=_detector_schema())
 
     async def async_step_reconfigure(
         self, user_input: dict[str, Any] | None = None
     ) -> SubentryFlowResult:
         subentry = self._get_reconfigure_subentry()
-        errors: dict[str, str] = {}
         if user_input is not None:
-            data = {
-                CONF_LOCATION: user_input[CONF_LOCATION].strip(),
-                CONF_MODEL: user_input.get(CONF_MODEL, "").strip(),
-                CONF_SERIAL_NUMBER: user_input.get(CONF_SERIAL_NUMBER, "").strip(),
-                CONF_PURCHASE_DATE: user_input.get(CONF_PURCHASE_DATE),
-                CONF_COMMISSIONED_DATE: user_input[CONF_COMMISSIONED_DATE],
-                CONF_BATTERY_TYPE: user_input.get(CONF_BATTERY_TYPE, DEFAULT_BATTERY_TYPE),
-                CONF_LIFESPAN_YEARS: int(
-                    user_input.get(CONF_LIFESPAN_YEARS, DEFAULT_LIFESPAN_YEARS)
-                ),
-                CONF_LINKED_ENTITY_ID: user_input.get(CONF_LINKED_ENTITY_ID),
-            }
+            data = _detector_data(user_input)
             return self.async_update_and_abort(
-                self._get_entry(), subentry, title=data[CONF_LOCATION], data=data
+                self._get_entry(), subentry, title=default_name(data), data=data
             )
 
         return self.async_show_form(
-            step_id="reconfigure",
-            data_schema=_detector_schema(dict(subentry.data)),
-            errors=errors,
+            step_id="reconfigure", data_schema=_detector_schema(dict(subentry.data))
         )
