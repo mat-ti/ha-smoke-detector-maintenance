@@ -1,12 +1,12 @@
 {
   "domain": "smoke_detector",
   "name": "Smoke Detector Maintenance",
-  "codeowners": ["@YOUR_GITHUB_USERNAME"],
+  "codeowners": ["@mat-ti"],
   "config_flow": true,
-  "documentation": "https://github.com/YOUR_USER/smoke-detector-portal",
+  "documentation": "https://github.com/mat-ti/ha-smoke-detector-maintenance",
   "integration_type": "hub",
   "iot_class": "calculated",
-  "issue_tracker": "https://github.com/YOUR_USER/smoke-detector-portal/issues",
+  "issue_tracker": "https://github.com/mat-ti/ha-smoke-detector-maintenance/issues",
   "requirements": ["reportlab==4.2.5"],
   "version": "0.1.0"
 }
