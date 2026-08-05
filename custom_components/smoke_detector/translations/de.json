@@ -1,0 +1,149 @@
+{
+  "config": {
+    "abort": {
+      "single_instance_allowed": "Bereits konfiguriert. Nur eine Instanz möglich."
+    },
+    "step": {
+      "user": {
+        "title": "Rauchmelder hinzufügen",
+        "description": "Daten des Rauchmelders eingeben. Weitere Melder können später über die Seite dieser Integration hinzugefügt werden.",
+        "data": {
+          "linked_entity_id": "Verknüpfte Home-Assistant-Entität (optional)",
+          "location": "Standort / Raum",
+          "model": "Hersteller / Modell",
+          "serial_number": "Seriennummer",
+          "purchase_date": "Kaufdatum",
+          "commissioned_date": "Inbetriebnahme",
+          "battery_type": "Batterie",
+          "lifespan_years": "Lebensdauer (Jahre)"
+        }
+      }
+    }
+  },
+  "config_subentries": {
+    "detector": {
+      "initiate_flow": {
+        "user": "Melder hinzufügen"
+      },
+      "entry_type": "Melder",
+      "step": {
+        "user": {
+          "title": "Rauchmelder hinzufügen",
+          "data": {
+            "linked_entity_id": "Verknüpfte Home-Assistant-Entität (optional)",
+            "location": "Standort / Raum",
+            "model": "Hersteller / Modell",
+            "serial_number": "Seriennummer",
+            "purchase_date": "Kaufdatum",
+            "commissioned_date": "Inbetriebnahme",
+            "battery_type": "Batterie",
+            "lifespan_years": "Lebensdauer (Jahre)"
+          }
+        },
+        "reconfigure": {
+          "title": "Rauchmelder bearbeiten",
+          "data": {
+            "linked_entity_id": "Verknüpfte Home-Assistant-Entität (optional)",
+            "location": "Standort / Raum",
+            "model": "Hersteller / Modell",
+            "serial_number": "Seriennummer",
+            "purchase_date": "Kaufdatum",
+            "commissioned_date": "Inbetriebnahme",
+            "battery_type": "Batterie",
+            "lifespan_years": "Lebensdauer (Jahre)"
+          }
+        }
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "next_inspection": { "name": "Nächste Prüfung" },
+      "days_until_inspection": { "name": "Tage bis zur Prüfung" },
+      "inspection_status": {
+        "name": "Prüfstatus",
+        "state": {
+          "ok": "OK",
+          "due": "Fällig",
+          "overdue": "Überfällig"
+        }
+      },
+      "replacement_due": { "name": "Austausch fällig" },
+      "days_until_replacement": { "name": "Tage bis Austausch" },
+      "replacement_status": {
+        "name": "Austauschstatus",
+        "state": {
+          "ok": "OK",
+          "due": "Fällig",
+          "overdue": "Überfällig"
+        }
+      },
+      "last_inspection": { "name": "Letzte Prüfung" }
+    },
+    "date": {
+      "commissioned_date": { "name": "Inbetriebnahme" },
+      "purchase_date": { "name": "Kaufdatum" }
+    },
+    "number": {
+      "lifespan_years": { "name": "Lebensdauer (Jahre)" }
+    },
+    "select": {
+      "battery_type": { "name": "Batterie" }
+    }
+  },
+  "services": {
+    "record_inspection": {
+      "name": "Prüfung erfassen",
+      "description": "Erfasst eine jährliche Prüfung nach DIN 14676 für einen Rauchmelder und erzeugt einen PDF-Bericht.",
+      "fields": {
+        "device_id": {
+          "name": "Rauchmelder",
+          "description": "Das Rauchmelder-Gerät."
+        },
+        "inspector": {
+          "name": "Prüfer",
+          "description": "Name der prüfenden Person."
+        },
+        "date": {
+          "name": "Prüfdatum",
+          "description": "Standardmäßig heute."
+        },
+        "visual_housing": {
+          "name": "Gehäuse unbeschädigt, nicht überstrichen/beklebt",
+          "description": "Sichtprüfung des Gehäuses."
+        },
+        "visual_openings": {
+          "name": "Rauchansaugöffnungen frei",
+          "description": "Nicht verstaubt oder verdeckt."
+        },
+        "mounting_location": {
+          "name": "Montageort/Umgebung weiterhin geeignet",
+          "description": "Abstände eingehalten, keine neue Raumnutzung."
+        },
+        "alarm_function": {
+          "name": "Funktionstest bestanden",
+          "description": "Prüftaste ausgelöst, Alarm ausreichend laut."
+        },
+        "battery_ok": {
+          "name": "Stromversorgung OK",
+          "description": "Keine Störmeldung, Batterie/Zelle ausreichend."
+        },
+        "result": {
+          "name": "Gesamtergebnis"
+        },
+        "remark": {
+          "name": "Bemerkung"
+        }
+      }
+    }
+  },
+  "selector": {
+    "result": {
+      "options": {
+        "passed": "Bestanden – funktionsfähig",
+        "defect": "Mangel festgestellt",
+        "replaced": "Melder ausgetauscht"
+      }
+    }
+  }
+}

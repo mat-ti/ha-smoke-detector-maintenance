@@ -1,0 +1,149 @@
+{
+  "config": {
+    "abort": {
+      "single_instance_allowed": "Already configured. Only a single instance is possible."
+    },
+    "step": {
+      "user": {
+        "title": "Add smoke detector",
+        "description": "Enter the smoke detector's data. You can add more detectors later from this integration's page.",
+        "data": {
+          "linked_entity_id": "Linked Home Assistant entity (optional)",
+          "location": "Location / room",
+          "model": "Manufacturer / model",
+          "serial_number": "Serial number",
+          "purchase_date": "Purchase date",
+          "commissioned_date": "Commissioned",
+          "battery_type": "Battery",
+          "lifespan_years": "Lifespan (years)"
+        }
+      }
+    }
+  },
+  "config_subentries": {
+    "detector": {
+      "initiate_flow": {
+        "user": "Add detector"
+      },
+      "entry_type": "detector",
+      "step": {
+        "user": {
+          "title": "Add smoke detector",
+          "data": {
+            "linked_entity_id": "Linked Home Assistant entity (optional)",
+            "location": "Location / room",
+            "model": "Manufacturer / model",
+            "serial_number": "Serial number",
+            "purchase_date": "Purchase date",
+            "commissioned_date": "Commissioned",
+            "battery_type": "Battery",
+            "lifespan_years": "Lifespan (years)"
+          }
+        },
+        "reconfigure": {
+          "title": "Edit smoke detector",
+          "data": {
+            "linked_entity_id": "Linked Home Assistant entity (optional)",
+            "location": "Location / room",
+            "model": "Manufacturer / model",
+            "serial_number": "Serial number",
+            "purchase_date": "Purchase date",
+            "commissioned_date": "Commissioned",
+            "battery_type": "Battery",
+            "lifespan_years": "Lifespan (years)"
+          }
+        }
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "next_inspection": { "name": "Next inspection" },
+      "days_until_inspection": { "name": "Days until inspection" },
+      "inspection_status": {
+        "name": "Inspection status",
+        "state": {
+          "ok": "OK",
+          "due": "Due",
+          "overdue": "Overdue"
+        }
+      },
+      "replacement_due": { "name": "Replacement due" },
+      "days_until_replacement": { "name": "Days until replacement" },
+      "replacement_status": {
+        "name": "Replacement status",
+        "state": {
+          "ok": "OK",
+          "due": "Due",
+          "overdue": "Overdue"
+        }
+      },
+      "last_inspection": { "name": "Last inspection" }
+    },
+    "date": {
+      "commissioned_date": { "name": "Commissioned" },
+      "purchase_date": { "name": "Purchase date" }
+    },
+    "number": {
+      "lifespan_years": { "name": "Lifespan (years)" }
+    },
+    "select": {
+      "battery_type": { "name": "Battery" }
+    }
+  },
+  "services": {
+    "record_inspection": {
+      "name": "Record inspection",
+      "description": "Records a DIN 14676 annual inspection for a smoke detector and generates a PDF report.",
+      "fields": {
+        "device_id": {
+          "name": "Detector",
+          "description": "The smoke detector device."
+        },
+        "inspector": {
+          "name": "Inspector",
+          "description": "Name of the person performing the inspection."
+        },
+        "date": {
+          "name": "Inspection date",
+          "description": "Defaults to today."
+        },
+        "visual_housing": {
+          "name": "Housing undamaged, not painted over/taped",
+          "description": "Visual inspection of the housing."
+        },
+        "visual_openings": {
+          "name": "Smoke entry openings clear",
+          "description": "Not dusty or blocked."
+        },
+        "mounting_location": {
+          "name": "Mounting location/environment still compliant",
+          "description": "Clearances kept, no new room use."
+        },
+        "alarm_function": {
+          "name": "Function test passed",
+          "description": "Test button triggered, alarm loud enough."
+        },
+        "battery_ok": {
+          "name": "Power supply OK",
+          "description": "No fault signal, battery/cell sufficient."
+        },
+        "result": {
+          "name": "Overall result"
+        },
+        "remark": {
+          "name": "Remark"
+        }
+      }
+    }
+  },
+  "selector": {
+    "result": {
+      "options": {
+        "passed": "Passed – operational",
+        "defect": "Defect found",
+        "replaced": "Detector replaced"
+      }
+    }
+  }
+}

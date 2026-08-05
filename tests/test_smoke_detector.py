@@ -1,0 +1,175 @@
+"""End-to-end tests for the custom_components/smoke_detector integration,
+run against a real (test-harness) Home Assistant core via
+pytest-homeassistant-custom-component.
+
+Requires: pip install pytest pytest-asyncio pytest-homeassistant-custom-component
+Run from the repo root: pytest tests/
+"""
+from datetime import date
+
+import pytest
+from homeassistant.core import HomeAssistant
+from homeassistant.helpers import device_registry as dr
+from homeassistant.helpers import entity_registry as er
+from pytest_homeassistant_custom_component.common import MockConfigEntry
+
+from custom_components.smoke_detector.const import DOMAIN
+
+pytestmark = pytest.mark.asyncio
+
+
+async def test_setup_add_detector_entities_and_config_edit(
+    hass: HomeAssistant, enable_custom_integrations
+):
+    """+Integration hinzufügen creates the hub entry and a device with all
+    Sensoren/Konfiguration entities; editing a Konfiguration entity persists
+    back to the subentry and recalculates the sensors."""
+    result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "user"})
+    assert result["type"] == "form"
+
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"],
+        {
+            "location": "Flur",
+            "model": "Ei650",
+            "serial_number": "SN123",
+            "commissioned_date": "2020-01-01",
+            "battery_type": "sealed (10-year)",
+            "lifespan_years": 10,
+        },
+    )
+    assert result["type"] == "create_entry"
+    await hass.async_block_till_done()
+
+    entry = hass.config_entries.async_entries(DOMAIN)[0]
+    assert len(entry.subentries) == 1
+    subentry_id = next(iter(entry.subentries))
+    assert entry.subentries[subentry_id].data["location"] == "Flur"
+
+    dev_reg = dr.async_get(hass)
+    device = dev_reg.async_get_device(identifiers={(DOMAIN, subentry_id)})
+    assert device is not None
+    assert device.name == "Flur"
+    assert device.model == "Ei650"
+    assert device.serial_number == "SN123"
+
+    ent_reg = er.async_get(hass)
+    entities = er.async_entries_for_device(ent_reg, device.id)
+    entity_ids = {e.entity_id for e in entities}
+    assert {
+        e for e in entity_ids if e.split(".")[0] == "sensor"
+    }.__len__() == 7  # the 7 Sensoren entities
+    assert any(e.startswith("date.") for e in entity_ids)
+    assert any(e.startswith("number.") for e in entity_ids)
+    assert any(e.startswith("select.") for e in entity_ids)
+
+    # Konfiguration entities carry entity_category=config (the "Konfiguration"
+    # section on the device page); Sensoren entities don't.
+    config_entities = [e for e in entities if e.entity_category is not None]
+    sensor_entities = [e for e in entities if e.entity_id.startswith("sensor.")]
+    assert all(e.entity_category.value == "config" for e in config_entities)
+    assert all(e.entity_category is None for e in sensor_entities)
+
+    # Editing lifespan_years via the number entity recalculates replacement_due.
+    lifespan_entity = next(e for e in entities if e.entity_id.startswith("number."))
+    await hass.services.async_call(
+        "number", "set_value",
+        {"entity_id": lifespan_entity.entity_id, "value": 5},
+        blocking=True,
+    )
+    await hass.async_block_till_done()
+    assert dict(entry.subentries[subentry_id].data)["lifespan_years"] == 5
+    replacement_due_entity = next(e for e in entities if "replacement_due" in e.entity_id)
+    assert hass.states.get(replacement_due_entity.entity_id).state == "2025-01-01"
+
+
+async def test_record_inspection_service(hass: HomeAssistant, enable_custom_integrations):
+    """The record_inspection service updates the detector's sensors
+    immediately (not just after the coordinator's debounce cooldown) and
+    writes a PDF report."""
+    result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "user"})
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {"location": "Bad", "commissioned_date": "2020-01-01"}
+    )
+    await hass.async_block_till_done()
+
+    entry = hass.config_entries.async_entries(DOMAIN)[0]
+    subentry_id = next(iter(entry.subentries))
+    dev_reg = dr.async_get(hass)
+    device = dev_reg.async_get_device(identifiers={(DOMAIN, subentry_id)})
+
+    await hass.services.async_call(
+        DOMAIN, "record_inspection",
+        {
+            "device_id": device.id,
+            "inspector": "Max",
+            "visual_housing": True,
+            "visual_openings": True,
+            "mounting_location": True,
+            "alarm_function": True,
+            "battery_ok": True,
+            "result": "passed",
+        },
+        blocking=True,
+    )
+    await hass.async_block_till_done()
+
+    ent_reg = er.async_get(hass)
+    last_inspection_entity = next(
+        e for e in er.async_entries_for_device(ent_reg, device.id)
+        if "last_inspection" in e.entity_id
+    )
+    assert hass.states.get(last_inspection_entity.entity_id).state == date.today().isoformat()
+
+    history = entry.runtime_data.history.history_for(subentry_id)
+    assert len(history) == 1
+    assert history[0]["inspector"] == "Max"
+    assert history[0]["pdf_path"].startswith("/local/smoke_detector_reports/")
+
+
+async def test_linked_detector_does_not_merge_into_existing_device(
+    hass: HomeAssistant, enable_custom_integrations
+):
+    """A HA device belongs to exactly one config entry: linking a detector to
+    an entity from a *different* integration (e.g. a Zigbee smoke sensor)
+    cannot merge into that device -- it gets its own device, related via
+    via_device_id (shown as "part of" the linked device in the UI)."""
+    dev_reg = dr.async_get(hass)
+    ent_reg = er.async_get(hass)
+
+    zha_entry = MockConfigEntry(domain="zha")
+    zha_entry.add_to_hass(hass)
+    zha_device = dev_reg.async_get_or_create(
+        config_entry_id=zha_entry.entry_id,
+        identifiers={("zha", "00:11:22:33:44:55")},
+        name="Zigbee Smoke Sensor",
+        manufacturer="Aqara",
+        model="RTCGQ11LM",
+    )
+    zha_entity = ent_reg.async_get_or_create(
+        domain="binary_sensor", platform="zha", unique_id="zha-smoke-1",
+        device_id=zha_device.id, original_device_class="smoke",
+    )
+
+    result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "user"})
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"],
+        {
+            "location": "Küche",
+            "commissioned_date": "2022-01-01",
+            "linked_entity_id": zha_entity.entity_id,
+        },
+    )
+    await hass.async_block_till_done()
+
+    entry = hass.config_entries.async_entries(DOMAIN)[0]
+    subentry_id = next(iter(entry.subentries))
+
+    own_device = dev_reg.async_get_device(identifiers={(DOMAIN, subentry_id)})
+    assert own_device is not None
+    assert own_device.via_device_id == zha_device.id
+
+    entities_on_own_device = er.async_entries_for_device(ent_reg, own_device.id)
+    entity_ids = {e.entity_id for e in entities_on_own_device}
+    assert any("next_inspection" in e for e in entity_ids)
+    assert zha_entity.entity_id not in entity_ids  # stays on its own zha device

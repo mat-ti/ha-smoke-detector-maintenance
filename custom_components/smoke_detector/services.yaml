@@ -1,0 +1,55 @@
+record_inspection:
+  fields:
+    device_id:
+      required: true
+      selector:
+        device:
+          integration: smoke_detector
+    inspector:
+      required: true
+      selector:
+        text:
+    date:
+      required: false
+      selector:
+        date:
+    visual_housing:
+      required: false
+      default: false
+      selector:
+        boolean:
+    visual_openings:
+      required: false
+      default: false
+      selector:
+        boolean:
+    mounting_location:
+      required: false
+      default: false
+      selector:
+        boolean:
+    alarm_function:
+      required: false
+      default: false
+      selector:
+        boolean:
+    battery_ok:
+      required: false
+      default: false
+      selector:
+        boolean:
+    result:
+      required: false
+      default: passed
+      selector:
+        select:
+          translation_key: result
+          options:
+            - passed
+            - defect
+            - replaced
+    remark:
+      required: false
+      selector:
+        text:
+          multiline: true
