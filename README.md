@@ -1,10 +1,15 @@
 # Smoke Detector Maintenance
 
+[![Open Smoke Detector Maintenance on Home Assistant Community Store (HACS).](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=mat-ti&repository=ha-smoke-detector-maintenance&category=integration)
+
 A native Home Assistant integration that manages smoke detectors and
 documents the annual inspection per DIN 14676 — directly inside Home
 Assistant, no separate app, no separate database.
 
 ## Installing via HACS
+
+Click the badge above (opens your own running Home Assistant instance and
+adds this repository to HACS directly), or manually:
 
 1. In Home Assistant: **HACS → the ⋮ menu (top right) → Custom repositories**.
 2. Add this repository's URL, category **Integration**.
