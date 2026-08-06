@@ -8,15 +8,34 @@ Run from the repo root: pytest tests/
 from datetime import date
 
 import pytest
-from homeassistant.core import HomeAssistant
+from homeassistant.core import Context, HomeAssistant
 from homeassistant.helpers import area_registry as ar
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
+from custom_components.smoke_detector import _device_config_ids
 from custom_components.smoke_detector.const import DOMAIN
 
 pytestmark = pytest.mark.asyncio
+
+
+class _FakeOldDeviceEntry:
+    """Mimics a Home Assistant core version that predates the singular
+    DeviceEntry.config_entry_id/config_subentry_id attributes -- only the
+    older config_entries_subentries mapping is available there."""
+
+    config_entries_subentries = {"entry-abc": {"subentry-xyz"}}
+
+
+async def test_device_config_ids_falls_back_on_older_ha_versions():
+    """Regression test: a real user's Home Assistant core did not have
+    DeviceEntry.config_subentry_id at all (AttributeError on access), only
+    the older config_entries_subentries mapping -- record_inspection must
+    still resolve the right (entry_id, subentry_id) there."""
+    entry_id, subentry_id = _device_config_ids(_FakeOldDeviceEntry())
+    assert entry_id == "entry-abc"
+    assert subentry_id == "subentry-xyz"
 
 
 async def test_setup_add_detector_entities_and_config_edit(
@@ -64,6 +83,7 @@ async def test_setup_add_detector_entities_and_config_edit(
     assert any(e.startswith("date.") for e in entity_ids)
     assert any(e.startswith("number.") for e in entity_ids)
     assert any(e.startswith("select.") for e in entity_ids)
+    assert any(e.startswith("button.") for e in entity_ids)
 
     # Konfiguration entities carry entity_category=config (the "Konfiguration"
     # section on the device page); Sensoren entities don't.
@@ -120,7 +140,7 @@ async def test_second_detector_via_add_device_gets_entities(
     for subentry_id in entry.subentries:
         device = dev_reg.async_get_device(identifiers={(DOMAIN, subentry_id)})
         assert device is not None
-        assert len(er.async_entries_for_device(ent_reg, device.id)) == 11
+        assert len(er.async_entries_for_device(ent_reg, device.id)) == 12  # +1 for the quick-pass button
 
 
 async def test_record_inspection_service(hass: HomeAssistant, enable_custom_integrations):
@@ -267,3 +287,42 @@ async def test_aggregate_due_sensor_and_calendar(hass: HomeAssistant, enable_cus
     events = response[calendar_entity]["events"]
     assert len(events) == 2  # inspection due + replacement due
     assert any("Küche" in e["summary"] for e in events)
+
+
+async def test_quick_pass_button_uses_logged_in_user_as_inspector(
+    hass: HomeAssistant, enable_custom_integrations
+):
+    """Pressing the quick-pass button records a passed inspection with
+    every checklist item OK, attributed to whoever is logged in and
+    pressed it (not a generic placeholder), with no dialog involved."""
+    result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "user"})
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {"commissioned_date": "2020-01-01"}
+    )
+    await hass.async_block_till_done()
+
+    entry = hass.config_entries.async_entries(DOMAIN)[0]
+    subentry_id = next(iter(entry.subentries))
+    dev_reg = dr.async_get(hass)
+    device = dev_reg.async_get_device(identifiers={(DOMAIN, subentry_id)})
+    ent_reg = er.async_get(hass)
+    button_entity = next(
+        e for e in er.async_entries_for_device(ent_reg, device.id)
+        if e.entity_id.startswith("button.")
+    )
+
+    user = await hass.auth.async_create_user("Matthias")
+    await hass.services.async_call(
+        "button", "press",
+        {"entity_id": button_entity.entity_id},
+        blocking=True,
+        context=Context(user_id=user.id),
+    )
+    await hass.async_block_till_done()
+
+    history = entry.runtime_data.history.history_for(subentry_id)
+    assert len(history) == 1
+    assert history[0]["inspector"] == "Matthias"
+    assert all(history[0][item] for item in
+               ("visual_housing", "visual_openings", "mounting_location", "alarm_function", "battery_ok"))
+    assert history[0]["result"] == "passed"

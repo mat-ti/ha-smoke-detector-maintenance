@@ -114,6 +114,11 @@
       "detector_schedule": {
         "name": "Schedule"
       }
+    },
+    "button": {
+      "quick_pass": {
+        "name": "Quick pass (all OK)"
+      }
     }
   },
   "services": {
@@ -127,7 +132,7 @@
         },
         "inspector": {
           "name": "Inspector",
-          "description": "Name of the person performing the inspection."
+          "description": "Name of the person performing the inspection. Leave empty to use your logged-in Home Assistant account name."
         },
         "date": {
           "name": "Inspection date",

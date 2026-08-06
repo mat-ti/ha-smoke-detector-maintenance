@@ -8,5 +8,5 @@
   "iot_class": "calculated",
   "issue_tracker": "https://github.com/mat-ti/ha-smoke-detector-maintenance/issues",
   "requirements": ["reportlab==4.2.5"],
-  "version": "0.2.1"
+  "version": "0.3.0"
 }

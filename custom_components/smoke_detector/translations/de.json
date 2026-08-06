@@ -114,6 +114,11 @@
       "detector_schedule": {
         "name": "Termine"
       }
+    },
+    "button": {
+      "quick_pass": {
+        "name": "Schnellprüfung (alles OK)"
+      }
     }
   },
   "services": {
@@ -127,7 +132,7 @@
         },
         "inspector": {
           "name": "Prüfer",
-          "description": "Name der prüfenden Person."
+          "description": "Name der prüfenden Person. Leer lassen, um den Namen des eingeloggten Home-Assistant-Kontos zu verwenden."
         },
         "date": {
           "name": "Prüfdatum",

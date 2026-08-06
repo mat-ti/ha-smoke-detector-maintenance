@@ -6,7 +6,7 @@ record_inspection:
         device:
           integration: smoke_detector
     inspector:
-      required: true
+      required: false
       selector:
         text:
     date:
@@ -14,28 +14,23 @@ record_inspection:
       selector:
         date:
     visual_housing:
-      required: false
-      default: false
+      required: true
       selector:
         boolean:
     visual_openings:
-      required: false
-      default: false
+      required: true
       selector:
         boolean:
     mounting_location:
-      required: false
-      default: false
+      required: true
       selector:
         boolean:
     alarm_function:
-      required: false
-      default: false
+      required: true
       selector:
         boolean:
     battery_ok:
-      required: false
-      default: false
+      required: true
       selector:
         boolean:
     result:
